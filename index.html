@@ -1,0 +1,135 @@
+ 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crash Kazan</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body {
+ background:#080f1c;
+ color:white;
+ font-family:Arial,sans-serif;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ min-height:100vh;
+ margin:0;
+}
+.card {
+ background:#142033;
+ padding:25px;
+ border-radius:20px;
+ width:85%;
+ max-width:360px;
+ text-align:center;
+ box-sizing:border-box;
+}
+h1 {color:#25e69b;}
+input,button,select {
+ width:100%;
+ padding:14px;
+ margin:8px 0;
+ border-radius:10px;
+ border:0;
+ box-sizing:border-box;
+ font-size:16px;
+}
+input,select {
+ background:#253349;
+ color:white;
+}
+button {
+ background:#25e69b;
+ color:#08150f;
+ font-weight:bold;
+ cursor:pointer;
+}
+#message {
+ overflow-wrap:anywhere;
+ color:#b9e6d2;
+}
+</style>
+</head>
+<body>
+<div class="card">
+<select id="lang" onchange="translate()">
+<option value="tr">Türkçe</option>
+<option value="en">English</option>
+<option value="ar">العربية</option>
+</select>
+<h1>CRASH KAZAN</h1>
+<p>Statistics & Analytics</p>
+<div id="auth">
+<input id="email" type="email"
+placeholder="E-posta adresi"
+autocomplete="email">
+<input id="password" type="password"
+placeholder="Şifre">
+<button id="login" onclick="authenticate(false)">Giriş Yap</button>
+<button id="register" onclick="authenticate(true)">Kayıt Ol</button>
+</div>
+<div id="account" hidden>
+<h2 id="welcome">Hoş geldin!</h2>
+<button id="logout" onclick="logout()">Çıkış Yap</button>
+</div>
+<p id="message" role="status"></p>
+</div>
+<script>
+const db = supabase.createClient(
+ "https://ckaqifjtrvwaypuzcjvl.supabase.co",
+ "sb_publishable_QO1h58l0LDvgXlh91bZtFA_8DSx0lI2"
+);
+const el = id => document.getElementById(id);
+const languages = {
+ tr:["E-posta adresi","Şifre","Giriş Yap","Kayıt Ol","Hoş geldin!","Çıkış Yap","E-postanı ve şifreni kontrol et.","Onay için e-postanı kontrol et."],
+ en:["Email address","Password","Sign In","Sign Up","Welcome!","Sign Out","Check your email and password.","Check your email for confirmation."],
+ ar:["البريد الإلكتروني","كلمة المرور","تسجيل الدخول","إنشاء حساب","أهلاً بك","تسجيل الخروج","تحقق من البريد وكلمة المرور","تحقق من بريدك للتأكيد"]
+};
+function translate(){
+ const l=el("lang").value;
+ const t=languages[l];
+ document.documentElement.lang=l;
+ document.documentElement.dir=l==="ar"?"rtl":"ltr";
+ el("email").placeholder=t[0];
+ el("password").placeholder=t[1];
+ ["login","register","welcome","logout"].forEach(
+ (id,i)=>el(id).textContent=t[i+2]);
+}
+async function authenticate(register){
+ const email=el("email").value.trim();
+ const password=el("password").value;
+ const t=languages[el("lang").value];
+ if(!el("email").checkValidity() || !email || password.length<6){
+ el("message").textContent=t[6];
+ return;
+ }
+ el("login").disabled=true;
+ el("register").disabled=true;
+ try{
+ const result=register
+ ? await db.auth.signUp({email,password})
+ : await db.auth.signInWithPassword({email,password});
+ el("message").textContent=result.error
+ ? result.error.message
+ : result.data.session?"":t[7];
+ if(!result.error) el("password").value="";
+ }catch(e){
+ el("message").textContent=t[6];
+ }finally{
+ el("login").disabled=false;
+ el("register").disabled=false;
+ }
+}
+db.auth.onAuthStateChange((event,session)=>{
+ el("auth").hidden=!!session;
+ el("account").hidden=!session;
+});
+async function logout(){
+ const {error}=await db.auth.signOut();
+ el("message").textContent=error?error.message:"";
+}
+</script>
+</body>
+</html>
