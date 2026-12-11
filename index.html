@@ -123,7 +123,11 @@ async function authenticate(register){
  }
 }
 db.auth.onAuthStateChange((event,session)=>{
- el("auth").hidden=!!session;
+ if(session){
+  location.replace("dashboard.html");
+  return;
+}
+el("auth").hidden=!!session;
  el("account").hidden=!session;
 });
 async function logout(){
