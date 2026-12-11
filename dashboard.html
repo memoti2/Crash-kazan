@@ -1,1 +1,197 @@
 
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crash Kazan 2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ background:#080f1c;
+ color:white;
+ font-family:Arial,sans-serif;
+ margin:0;
+ padding:18px;
+}
+main{max-width:800px;margin:auto}
+h1{color:#25e69b;font-size:26px}
+h2{font-size:18px}
+.card{
+ background:#142033;
+ border-radius:16px;
+ padding:18px;
+ margin:14px 0;
+}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+.stat{
+ background:#142033;
+ border-radius:14px;
+ padding:16px;
+}
+.stat strong{
+ display:block;
+ font-size:25px;
+ color:#25e69b;
+ margin-top:10px;
+}
+small{color:#a4b4cc}
+button,select{
+ background:#25e69b;
+ color:#08150f;
+ border:0;
+ padding:12px;
+ border-radius:10px;
+ font-weight:bold;
+ margin:5px 0;
+}
+select{background:#253349;color:white}
+.results{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+}
+.result{
+ background:#253349;
+ border-radius:8px;
+ padding:10px;
+}
+canvas{width:100%;height:180px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{flex:1}
+#profileEmail{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>CRASH KAZAN 2.0</h1>
+<p id="status">Oturum kontrol ediliyor...</p>
+<div id="panel" hidden>
+<select id="lang" onchange="render()">
+<option value="tr">Türkçe</option>
+<option value="en">English</option>
+<option value="ar">العربية</option>
+</select>
+<p id="demo"></p>
+<nav>
+<button id="homeBtn" onclick="show('home')">Ana sayfa</button>
+<button id="historyBtn" onclick="show('history')">Geçmiş</button>
+<button id="profileBtn" onclick="show('profile')">Profil</button>
+</nav>
+<section id="home">
+<div class="grid" id="stats"></div>
+<div class="card">
+<h2 id="chartTitle"></h2>
+<canvas id="chart" width="600" height="260"></canvas>
+</div>
+</section>
+<section id="history" hidden>
+<div class="card">
+<h2 id="historyTitle"></h2>
+<div class="results" id="results"></div>
+</div>
+</section>
+<section id="profile" hidden>
+<div class="card">
+<h2 id="profileTitle"></h2>
+<p id="profileEmail"></p>
+<button id="logoutBtn" onclick="logout()">Çıkış yap</button>
+</div>
+</section>
+</div>
+</main>
+<script>
+const db=supabase.createClient(
+"https://ckaqifjtrvwaypuzcjvl.supabase.co",
+"sb_publishable_QO1h58l0LDvgXlh91bZtFA_8DSx0lI2"
+);
+const el=id=>document.getElementById(id);
+const data=[1.24,2.81,1.05,4.62,12.50,1.18,2.16,1.48,3.20,1.01,5.30,2.40];
+const words={
+tr:["Ana sayfa","Geçmiş","Profil","Çıkış yap","Toplam tur","Ortalama","En yüksek","En düşük","Örnek sonuç grafiği","Örnek geçmiş sonuçlar","DEMO: Gerçek oyun verisi veya tahmin değildir."],
+en:["Home","History","Profile","Sign out","Total rounds","Average","Maximum","Minimum","Sample results chart","Sample history","DEMO: Not live game data or predictions."],
+ar:["الرئيسية","السجل","الملف الشخصي","خروج","عدد الجولات","المتوسط","الأعلى","الأدنى","رسم النتائج التجريبية","النتائج التجريبية","بيانات تجريبية وليست نتائج مباشرة أو توقعات"]
+};
+function show(page){
+["home","history","profile"].forEach(
+id=>el(id).hidden=id!==page
+);
+}
+function render(){
+const l=el("lang").value;
+const t=words[l];
+document.documentElement.lang=l;
+document.documentElement.dir=l==="ar"?"rtl":"ltr";
+["homeBtn","historyBtn","profileBtn","logoutBtn"].forEach(
+(id,i)=>el(id).textContent=t[i]
+);
+el("demo").textContent=t[10];
+el("chartTitle").textContent=t[8];
+el("historyTitle").textContent=t[9];
+el("profileTitle").textContent=t[2];
+const avg=data.reduce((a,b)=>a+b,0)/data.length;
+const values=[
+data.length,
+avg.toFixed(2)+"x",
+Math.max(...data).toFixed(2)+"x",
+Math.min(...data).toFixed(2)+"x"
+];
+el("stats").innerHTML=values.map((v,i)=>
+`<div class="stat"><small>${t[i+4]}</small><strong>${v}</strong></div>`
+).join("");
+el("results").innerHTML=data.map(v=>
+`<span class="result">${v.toFixed(2)}x</span>`
+).join("");
+draw();
+}
+function draw(){
+const c=el("chart");
+const ctx=c.getContext("2d");
+ctx.clearRect(0,0,600,260);
+ctx.strokeStyle="#334155";
+ctx.fillStyle="#a4b4cc";
+ctx.font="13px Arial";
+for(let i=0;i<=3;i++){
+const y=230-i*65;
+ctx.beginPath();
+ctx.moveTo(40,y);
+ctx.lineTo(580,y);
+ctx.stroke();
+ctx.fillText((i*4+1)+"x",4,y);
+}
+ctx.strokeStyle="#25e69b";
+ctx.lineWidth=4;
+ctx.beginPath();
+data.forEach((v,i)=>{
+const x=40+i*540/(data.length-1);
+const y=230-(v-1)*65/4;
+if(i===0)ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+});
+ctx.stroke();
+}
+async function logout(){
+const {error}=await db.auth.signOut();
+if(error){alert(error.message);return;}
+location.replace("index.html");
+}
+db.auth.onAuthStateChange((event,session)=>{
+if(!session){
+el("panel").hidden=true;
+location.replace("index.html");
+return;
+}
+el("status").hidden=true;
+el("panel").hidden=false;
+el("profileEmail").textContent=session.user.email||"";
+render();
+});
+</script>
+</body>
+</html>
