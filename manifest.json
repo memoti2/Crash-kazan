@@ -1,1 +1,12 @@
 
+{
+  "name": "Crash Kazan",
+  "short_name": "Crash Kazan",
+  "description": "Demo istatistik uygulamasi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080f1c",
+  "theme_color": "#25e69b",
+  "lang": "tr"
+}
