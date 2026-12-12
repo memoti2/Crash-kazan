@@ -190,7 +190,22 @@ return;
 el("status").hidden=true;
 el("panel").hidden=false;
 el("profileEmail").textContent=session.user.email||"";
-render();
+setTimeout(async () => {
+  const { data: rows, error } = await db
+    .from("crash_results")
+    .select("multiplier")
+    .eq("user_id", session.user.id)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  data.splice(0, data.length,
+    ...rows.map(r => Number(r.multiplier)));
+  render();
+}, 0);
 });
 </script>
 </body>
